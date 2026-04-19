@@ -1,5 +1,6 @@
 project_name = "twin"
 environment  = "dev"
+# Provider region; must match ../.env DEFAULT_AWS_REGION and S3 backend bucket region (see scripts/deploy.sh init)
 aws_region   = "us-west-2"
 
 # OpenRouter API key: set OPENROUTER_API_KEY in ../.env (scripts/deploy.sh maps it to TF_VAR_openrouter_api_key), or export TF_VAR_openrouter_api_key when running terraform manually.
