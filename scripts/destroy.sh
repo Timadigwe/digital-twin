@@ -35,7 +35,21 @@ fi
 echo "🗑️ Preparing to destroy ${PROJECT_NAME}-${ENVIRONMENT} infrastructure..."
 
 cd "$PROJECT_ROOT/terraform"
-terraform init -input=false
+
+
+# Get AWS Account ID and Region for backend configuration
+AWS_ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+# Keep in sync with terraform.tfvars `aws_region` and twin/.env DEFAULT_AWS_REGION
+AWS_REGION=${DEFAULT_AWS_REGION:-us-west-2}
+
+# Initialize terraform with S3 backend
+echo "🔧 Initializing Terraform with S3 backend..."
+terraform init -input=false \
+  -backend-config="bucket=twin-terraform-state-${AWS_ACCOUNT_ID}" \
+  -backend-config="key=${ENVIRONMENT}/terraform.tfstate" \
+  -backend-config="region=${AWS_REGION}" \
+  -backend-config="dynamodb_table=twin-terraform-locks" \
+  -backend-config="encrypt=true"
 
 # Check if workspace exists (last column is the name: "  dev" or "* dev")
 if ! terraform workspace list | awk "NF {print \$NF}" | grep -qx "$ENVIRONMENT"; then
@@ -69,6 +83,12 @@ else
 fi
 
 echo "🔥 Running terraform destroy..."
+
+# Create a dummy lambda zip if it doesn't exist (needed for destroy in GitHub Actions)
+if [ ! -f "../backend/lambda-deployment.zip" ]; then
+    echo "Creating dummy lambda package for destroy operation..."
+    echo "dummy" | zip ../backend/lambda-deployment.zip -
+fi
 
 if [ "$ENVIRONMENT" = "prod" ] && [ -f prod.tfvars ]; then
   terraform destroy -var-file=prod.tfvars -var="project_name=$PROJECT_NAME" -var="environment=$ENVIRONMENT" -auto-approve
