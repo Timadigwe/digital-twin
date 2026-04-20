@@ -58,10 +58,10 @@ jobs:
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
-      # deploy.sh sources OPENROUTER_API_KEY -> TF_VAR_openrouter_api_key for Terraform
+      # deploy.sh sets AWS_ACCOUNT_ID via STS; do not export secrets.AWS_ACCOUNT_ID here — GitHub masks any log
+      # line containing that secret, which breaks S3 URLs/bucket names (they include the account id).
       - name: Run Deployment Script
         run: |
-          export AWS_ACCOUNT_ID=${{ secrets.AWS_ACCOUNT_ID }}
           export DEFAULT_AWS_REGION=${{ secrets.DEFAULT_AWS_REGION }}
           export OPENROUTER_API_KEY=${{ secrets.OPENROUTER_API_KEY }}
           chmod +x scripts/deploy.sh

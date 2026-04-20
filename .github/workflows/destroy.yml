@@ -51,10 +51,9 @@ jobs:
         with:
           terraform_wrapper: false # Important: disable wrapper to get raw outputs
 
-      # destroy.sh uses OPENROUTER_API_KEY -> TF_VAR_openrouter_api_key for Terraform
+      # destroy.sh sets AWS_ACCOUNT_ID via STS; avoid secrets.AWS_ACCOUNT_ID in logs (masks URLs/bucket names).
       - name: Run Destroy Script
         run: |
-          export AWS_ACCOUNT_ID=${{ secrets.AWS_ACCOUNT_ID }}
           export DEFAULT_AWS_REGION=${{ secrets.DEFAULT_AWS_REGION }}
           export OPENROUTER_API_KEY=${{ secrets.OPENROUTER_API_KEY }}
           chmod +x scripts/destroy.sh
